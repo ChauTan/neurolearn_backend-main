@@ -797,24 +797,27 @@ export const deleteSection = catchAsync(async (req: Request, res: Response, next
 });
 
 // get all courses without purchase
-export const getAllCoursesWithoutPurchase = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
-    const isCacheExist = await redis.get(`allCourses ${req.user?._id}`);
-    let courses;
+export const getAllCoursesWithoutPurchase = catchAsync(async (req, res, next: NextFunction) => {
+    // sửa trong controller
+const isCacheExist = await redis.get(`allCourses ${req.user?._id}`);
+let courses;
 
-    if (isCacheExist) {
-        courses = JSON.parse(isCacheExist);
-    } else {
-        const courses = await CourseModel.find({ isPublished: true }).select(
-            '-courseData.videoUrl -courseData.suggestion -courseData.questions -courseData.links'
-        );
-        redis.set(`allCourses ${req.user?._id}`, JSON.stringify(courses));
-    }
+if (isCacheExist) {
+    courses = JSON.parse(isCacheExist);
+} else {
+    courses = await CourseModel.find({ isPublished: true }).select(
+        '-courseData.videoUrl -courseData.suggestion -courseData.questions -courseData.links'
+    );
+    await redis.set(`allCourses ${req.user?._id}`, JSON.stringify(courses));
+}
 
-    res.status(200).json({
-        success: true,
-        courses
-    });
+res.status(200).json({
+    success: true,
+    courses
 });
+
+});
+
 
 // get course content -- only for valid user
 
@@ -1650,7 +1653,7 @@ export const getLatestCourseStatus = catchAsync(async (req: Request, res: Respon
     });
 });
 
-export const getTopCourses = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
+export const getTopCourses = catchAsync(async (req, res, next) => {
     const topCourses = await CourseModel.find({ isPublished: true })
         .sort({ rating: -1 })
         .limit(10)
@@ -1658,19 +1661,17 @@ export const getTopCourses = catchAsync(async (req: Request, res: Response, next
         .populate('category', 'name')
         .lean();
 
+    // Trả về mảng rỗng thay vì 404
     if (!topCourses || topCourses.length === 0) {
-        return next(new ErrorHandler('No courses found', 404));
+        return res.status(200).json({ success: true, courses: [] });
     }
 
     const coursesWithDetails = await Promise.all(
         topCourses.map(async (course) => {
             const sectionIds = course.sections || [];
-
-            // Lấy tất cả section
             const sections = await SectionModel.find({ _id: { $in: sectionIds } })
                 .select('lessons')
                 .lean();
-
             const totalSections = sections.length;
             const lessonIds = sections.flatMap((section) => section.lessons);
             const totalLessons = lessonIds.length;
@@ -1699,7 +1700,7 @@ export const getTopCourses = catchAsync(async (req: Request, res: Response, next
     });
 });
 
-export const getTopViewing = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
+export const getTopViewing = catchAsync(async (req, res, next) => {
     const topCourses = await CourseModel.find({ isPublished: true })
         .sort({ purchased: -1 })
         .limit(10)
@@ -1708,18 +1709,15 @@ export const getTopViewing = catchAsync(async (req: Request, res: Response, next
         .lean();
 
     if (!topCourses || topCourses.length === 0) {
-        return next(new ErrorHandler('No courses found', 404));
+        return res.status(200).json({ success: true, courses: [] });
     }
 
     const coursesWithDetails = await Promise.all(
         topCourses.map(async (course) => {
             const sectionIds = course.sections || [];
-
-            // Lấy tất cả section
             const sections = await SectionModel.find({ _id: { $in: sectionIds } })
                 .select('lessons')
                 .lean();
-
             const totalSections = sections.length;
             const lessonIds = sections.flatMap((section) => section.lessons);
             const totalLessons = lessonIds.length;
@@ -1747,6 +1745,7 @@ export const getTopViewing = catchAsync(async (req: Request, res: Response, next
         courses: coursesWithDetails
     });
 });
+
 
 export const searchCoursesAndInstructors = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
     const { search } = req.body;

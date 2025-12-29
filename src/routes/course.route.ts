@@ -46,6 +46,7 @@ import { getUserInfo, updateAccessToken } from '../controllers/user.controller';
 import { createSection, updateSection } from '../controllers/section.controller';
 import { ensureCourseEditable } from '../middlewares/ensureCourseEditable';
 
+
 /**
  * @swagger
  * tags:

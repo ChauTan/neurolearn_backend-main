@@ -2,74 +2,60 @@ import mongoose, { ConnectOptions, Error } from 'mongoose';
 
 mongoose.set('strictQuery', true);
 
-// Connecting to MongoDB(Connecting to the Database)
-export const connectDB = (MONGODB_URI: any) => {
-    // @event connected: Emitted when this connection successfully connects to the db. May be emitted multiple times in reconnected scenarios
+export const connectDB = (MONGODB_URI: string) => {
+    const DB_NAME = process.env.DB_NAME || "neurolearn"; // 👈 ép dùng DB neurolearn
+
+    // connected
     mongoose.connection.on('connected', () => {
-        if (process?.env?.NODE_ENV && process.env.NODE_ENV === 'development') {
-            console.log('MongoDB database connection established successfully');
-        }
+        console.log('🔥 MongoDB database connection established successfully');
+        console.log('📌 Using DB:', mongoose.connection.db.databaseName);
     });
 
+    // reconnected
     mongoose.connection.on('reconnected', () => {
-        if (process?.env?.NODE_ENV && process.env.NODE_ENV === 'development') {
-            console.log('Mongo Connection Reestablished');
-        }
+        console.log('🔄 Mongo Connection Reestablished');
     });
 
-    // @event error: Emitted when an error occurs on this connection.
+    // error
     mongoose.connection.on('error', (error: Error) => {
-        if (process?.env?.NODE_ENV && process.env.NODE_ENV === 'development') {
-            console.log('MongoDB connection error. Please make sure MongoDB is running: ');
-            console.log(`Mongo Connection ERROR: ${error}`);
-        }
+        console.log('❌ MongoDB connection error:');
+        console.log(`Mongo Connection ERROR: ${error}`);
     });
 
-    // @event close
+    // close
     mongoose.connection.on('close', () => {
-        if (process?.env?.NODE_ENV && process.env.NODE_ENV === 'development') {
-            console.log('Mongo Connection Closed...');
-        }
+        console.log('⚠️ Mongo Connection Closed...');
     });
 
-    // @event disconnected: Emitted after getting disconnected from the db
+    // disconnected
     mongoose.connection.on('disconnected', () => {
-        if (process?.env?.NODE_ENV && process.env.NODE_ENV === 'development') {
-            console.log('MongoDB database connection is disconnected...');
-            console.log('Trying to reconnect to Mongo ...');
-        }
+        console.log('⚠️ MongoDB disconnected. Trying to reconnect...');
 
         setTimeout(() => {
             mongoose.connect(MONGODB_URI, {
+                dbName: DB_NAME,
                 socketTimeoutMS: 3000,
                 connectTimeoutMS: 3000
-                // useNewUrlParser: true,
-                // useUnifiedTopology: true
-                // useFindAndModify: true,
-                // useCreateIndex: true,
             } as ConnectOptions);
         }, 3000);
     });
 
-    // @event close: Emitted after we disconnected and onClose executed on all of this connections models.
+    // graceful shutdown
     process.on('SIGINT', async () => {
         try {
             await mongoose.connection.close();
-            console.log('MongoDB connection closed due to app termination');
+            console.log('🔌 MongoDB connection closed due to app termination');
             process.exit(0);
         } catch (err) {
-            console.error('Error during MongoDB disconnection:', err);
+            console.error('❌ Error during MongoDB disconnection:', err);
             process.exit(1);
         }
     });
 
-    // mongoose.connect return promise
-    mongoose.connect(MONGODB_URI, {
-        // useNewUrlParser: true,
-        // useUnifiedTopology: true
+    // 👉 connect 1 lần duy nhất + ép dbName = neurolearn
+    return mongoose.connect(MONGODB_URI, {
+        dbName: DB_NAME
     } as ConnectOptions);
-
-    return mongoose.connect(MONGODB_URI);
 };
 
 export default connectDB;

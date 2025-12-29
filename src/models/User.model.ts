@@ -190,17 +190,21 @@ UserSchema.pre('save', async function (next) {
 
 // Sign access token
 UserSchema.methods.signAccessToken = function () {
-    return jwt.sign({ id: this._id }, process.env.ACCESS_TOKEN || '', {
+    const secret = process.env.ACCESS_TOKEN;
+    if (!secret) throw new Error('JWT ACCESS_TOKEN is not configured');
+    return jwt.sign({ id: this._id }, secret, {
         expiresIn: '10h'
     });
 };
 
-// Sign refresh token
 UserSchema.methods.signRefreshToken = function () {
-    return jwt.sign({ id: this._id }, process.env.REFRESH_TOKEN || '', {
+    const secret = process.env.REFRESH_TOKEN;
+    if (!secret) throw new Error('JWT REFRESH_TOKEN is not configured');
+    return jwt.sign({ id: this._id }, secret, {
         expiresIn: '3d'
     });
 };
+
 
 // Compare password
 UserSchema.methods.comparePassword = async function (enteredPassword: string): Promise<boolean> {
